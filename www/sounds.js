@@ -61,7 +61,7 @@ var SOUND_GUIDE = {
   ding: "a soft ding for something ahead: a speed limit, a crossing or a tunnel", signal: "two beeps for a signal", warn: "a buzzer when you are too fast or something is wrong",
   crossbells: "crossing bells at a road crossing", tunnel: "a whoosh as you go into a tunnel", bridge: "a hollow rumble on a bridge", doors: "the door chime and the doors sliding open",
   doorclose: "the doors sliding shut", allaboard: "the conductor's whistle: all aboard!", arrive: "a two-note chime when you stop at a station", perfect: "a happy fanfare for a perfect stop",
-  "switch": "a switch clicking for the headlights", clank: "a coupler clanking in the yard", cash: "a cash register"
+  "switch": "a switch clicking for the headlights", clank: "a coupler clanking in the yard", cash: "a cash register", page: "a page turning when a Training Academy course begins"
 };
 var SOUNDS = {
   click: function (b) { tone(b, 0, 0.04, 1400, 1200, "sine", 0.25, 0, "pluck"); },
@@ -94,10 +94,11 @@ var SOUNDS = {
   perfect: function (b) { arp(b, 0, [67, 72, 76, 79], 0.1, "tri", 0.28, 0); tone(b, 0.4, 0.7, mtof(84), mtof(84), "tri", 0.25, 0, "pluck"); tone(b, 0.4, 0.7, mtof(88), mtof(88), "sine", 0.12, 0.3, "pluck"); },
   "switch": function (b) { tone(b, 0, 0.03, 2500, 2200, "square", 0.15, 0, "pluck"); },
   clank: function (b) { noise(b, 0, 0.08, 0.5, 0, true, 40); tone(b, 0, 0.5, 320, 300, "square", 0.08, 0, "pluck"); tone(b, 0, 0.5, 517, 510, "sine", 0.1, 0.2, "pluck"); },
+  page: function (b) { noise(b, 0, 0.25, 0.12, -0.6, false, 10); noise(b, 0.1, 0.2, 0.08, 0.6, true, 18); },
   cash: function (b) { tone(b, 0, 0.05, 2000, 2000, "square", 0.08, 0, "pluck"); noise(b, 0.05, 0.15, 0.2, 0, true, 30); tone(b, 0.2, 0.8, 2637, 2637, "sine", 0.18, 0, "pluck"); tone(b, 0.2, 0.8, 3520, 3520, "sine", 0.08, 0, "pluck"); }
 };
 var SOUND_LEN = { hello: 1.6, chime: 1.4, right: 0.7, wrong: 0.7, badge: 0.5, cheer: 1.7, horn: 1.2, whistle: 1.5, notch: 0.5, release: 0.6, brake: 0.7, emergency: 1.5, clack: 0.2, chuff: 0.22,
-  motor: 1.7, diesel: 1.7, ding: 0.7, signal: 0.4, warn: 0.6, crossbells: 2.2, tunnel: 1.3, bridge: 1.6, doors: 1.3, doorclose: 0.9, allaboard: 1.0, arrive: 1.2, perfect: 1.2, "switch": 0.1, clank: 0.6, cash: 1.1 };
+  motor: 1.7, diesel: 1.7, ding: 0.7, signal: 0.4, warn: 0.6, crossbells: 2.2, tunnel: 1.3, bridge: 1.6, doors: 1.3, doorclose: 0.9, allaboard: 1.0, arrive: 1.2, perfect: 1.2, "switch": 0.1, clank: 0.6, cash: 1.1, page: 0.4 };
 var SOUND_NAMES = Object.keys(SOUNDS);
 function finish(b) { for (var c = 0; c < 2; c++) { var ch = c ? b.r : b.l; for (var i = 0; i < ch.length; i++) ch[i] = Math.tanh(ch[i] * 1.1) * 0.92; } return b; }
 function makeSound(name) { var b = sbuf(SOUND_LEN[name] || 0.6); if (SOUNDS[name]) SOUNDS[name](b); return finish(b); }

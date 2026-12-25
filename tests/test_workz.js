@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const W = path.join(__dirname, "..", "www");
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(["sounds.js", "world.js", "workz.js"].map(f => fs.readFileSync(path.join(W, f), "utf8")).join("\n;\n") +
-  "\n;this.NS = { SK, ROUTES, JOBS, TRAINS, BADGES, VERSION, newState, fixState, view, driveTick, driveKey, robotStep, journal, rankOf, startRun };", ctx);
+  "\n;this.NS = { SK, ROUTES, JOBS, TRAINS, BADGES, COURSES, VERSION, newState, fixState, view, driveTick, driveKey, robotStep, journal, rankOf, startRun };", ctx);
 const NS = ctx.NS;
 let fails = 0, checks = 0;
 function ok(c, m) { checks++; if (!c) { fails++; console.log("FAIL " + m); if (fails > 20) process.exit(1); } }
@@ -51,8 +51,9 @@ function drive(st, routeId, opts) {
 }
 function answerJob(st, id, wrongEvery) {
   st.page = "hub"; let s = NS.view(st);
+  if (id === "school") { s = s.choices.find(c => /^Training Academy/.test(c.label)).go(); ok(st.page === "academy", "the academy"); }
   const idx = s.choices.findIndex(c => c.label.startsWith(NS.JOBS.find(j => j.id === id).name));
-  ok(idx > 0, "job " + id + " on the hub");
+  ok(idx >= 0, "job " + id + " on the " + (id === "school" ? "academy" : "hub"));
   s = s.choices[idx].go(); checkScreen(s, id + " intro");
   s = s.choices[0].go();
   let guard = 0;
@@ -78,6 +79,47 @@ let s = NS.view(st); checkScreen(s, "name");
 s = s.input.go("  Casey   Jones  "); ok(st.name === "Casey Jones", "name trimmed");
 while (st.page === "opening") { checkScreen(s, "opening"); s = s.choices[0].go(); }
 ok(st.page === "hub" && s.choices.length === 10, "hub with 10 choices");
+// ---- 1b. The Training Academy: every course, with some mistakes that come back.
+st.page = "hub"; s = NS.view(st);
+ok(/^Training Academy/.test(s.choices[1].label) && !s.choices.some(c => /^Rail School/.test(c.label)), "the academy is choice 2 on the hub, Rail School moved inside");
+s = NS.view(st); s = s.choices[3].go(); s = s.choices[0].go(); { let g = 0; while (st.job.phase !== "end" && g++ < 30) s = s.choices[st.job.phase === "q" ? st.job.q.right : 0].go(); }
+ok(/Pay: \$60/.test(s.text), "ticket office pays $12 each before the certificate: " + s.text.slice(0, 120));
+for (const c of NS.COURSES) {
+  st.page = "hub"; s = NS.view(st); s = s.choices[1].go(); checkScreen(s, "academy");
+  ok(s.choices.length === NS.COURSES.length + 2, "academy lists every course, the rail school and back");
+  const ci = s.choices.findIndex(x => x.label.startsWith(c.name)); ok(ci >= 0, c.id + " listed");
+  s = s.choices[ci].go(); checkScreen(s, c.id + " intro"); s = s.choices[0].go();
+  let pages = 0, wentBack = false; while (st.course.phase === "lesson") { checkScreen(s, c.id + " lesson"); pages++; if (pages === 2 && !wentBack) { wentBack = true; s = s.choices[1].go(); pages--; ok(st.course.page === 0, "previous page"); continue; } s = s.choices[0].go(); }
+  ok(pages === c.lessons.length + 1, c.id + ": every lesson page read, one twice (" + pages + ")");
+  let g = 0, wrong = 0, asked = 0, left = false;
+  while (st.page === "course" && g++ < 100) {
+    checkScreen(s, c.id + " " + st.course.phase);
+    if (st.course.phase === "quiz") {
+      const it = c.quiz[st.course.queue[0]];
+      ok(s.choices.length === 5 && new Set(s.choices.slice(0, 3).map(x => x.label)).size === 3, c.id + ": three different answers");
+      const right = s.choices.findIndex(x => x.label === it[1]); ok(right >= 0 && right < 3, c.id + " right answer shown");
+      const miss = asked % 3 === 1 && st.course.missed.indexOf(st.course.queue[0]) < 0;
+      if (miss) wrong++;
+      asked++;
+      s = s.choices[miss ? (right + 1) % 3 : right].go();
+      if (!left && asked === 3) {
+        // Leave in the middle and come back: the place is kept, and it survives saving.
+        left = true; const back = reload(st); ok(back.course && back.course.id === c.id, "the course saves");
+        s = NS.view(st).back(); ok(st.page === "academy", "leave the course"); s = s.choices[NS.COURSES.indexOf(c)].go(); ok(st.page === "course", "come back to the course");
+      }
+      continue;
+    }
+    s = s.choices[0].go();
+  }
+  ok(st.certs.includes(c.id) && st.badges.includes("c_" + c.id), c.id + ": certificate and badge (" + wrong + " missed and retried)");
+  ok(/Congratulations/.test(s.text) && st.course === null, c.id + ": certificate screen");
+}
+ok(st.badges.includes("graduate"), "Academy Graduate badge");
+st.page = "hub"; s = NS.view(st); s = s.choices[1].go(); s = s.choices[0].go(); ok(/review/.test(s.text), "a finished course can be reviewed");
+s = s.choices[1].go(); { let g = 0; while (st.page === "course" && g++ < 40) { if (st.course.phase === "quiz") { const it = NS.COURSES[0].quiz[st.course.queue[0]]; s = s.choices.find(x => x.label === it[1]).go(); } else s = s.choices[0].go(); } }
+ok(/Practice finished/.test(s.text), "practice quiz");
+st.page = "hub"; s = NS.view(st); s = s.choices[2].go(); s = s.choices[0].go(); { let g = 0; while (st.job.phase !== "end" && g++ < 30) s = s.choices[st.job.phase === "q" ? st.job.q.right : 0].go(); }
+ok(/Pay: \$75/.test(s.text), "certified ticket office pays $15 each: " + s.text.slice(0, 120));
 // ---- 2. Every job, once with all right, once with mistakes.
 for (const j of NS.JOBS) {
   s = answerJob(st, j.id, 0); ok(/Every one/.test(s.text) && st.badges.includes(j.id), j.id + ": all right earns the badge");

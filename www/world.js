@@ -3,7 +3,7 @@
 // Everything here is original: the railroad, the towns and the people are made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var APP_NAME = "Express Workz", VERSION = "1.0.0";
+var APP_NAME = "Express Workz", VERSION = "1.1.0";
 
 // ---- Trains ------------------------------------------------------------------------------------------
 // acc: mph gained each second at full power. brake: mph lost each second at full brake.
@@ -199,6 +199,8 @@ var HELP_TEXT = [
   APP_NAME + " " + VERSION + ". A train simulator for blind and sighted players. Drive trains and do the other jobs of a railroad.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later.",
   "",
+  "The Training Academy, choice 2 at the station, has courses for conductors, engineers, ticket agents, yard workers, dispatchers, mechanics and dining car servers. Each has lessons and a quiz; a missed question comes back until you get it. A certificate raises your pay in that job. Grandpa Gus's Rail School quiz shifts are in the Academy too.",
+  "",
   "Everywhere: press a number key to choose a numbered choice (0 is the tenth). R hears the screen again. Escape goes back. F1 opens this help. F2 turns the voice on or off. F3 turns sound effects on or off. F5 repeats the last thing said. Control+1 to 5 open the tabs.",
   "",
   "Driving a train:",
@@ -217,3 +219,130 @@ var HELP_TEXT = [
   "",
   "Your game saves by itself after every choice and at every station."
 ].join("\n");
+
+// ---- The Training Academy -------------------------------------------------------------------------
+// Each course: lessons (read in order), then a quiz. Quiz items: [question, right, wrong 1, wrong 2, why].
+// A certificate pays more in that job: $15 instead of $12 for each right answer, or 10 percent more for driving.
+var COURSES = [
+  { id: "conductor", name: "Conductor Training", who: "henry", job: "conductor",
+    lessons: [
+      "Welcome to conductor training! I'm Henry Park, the head conductor. On a North American railroad, the conductor is in charge of the train and its crew. The engineer drives, and the conductor looks after everything else: the passengers, the tickets, the doors, the schedule and safety.",
+      "Lesson 1: tickets. Every ticket shows where the passenger is going and the day it is good for. Check both. The station must be one this train stops at, and the day must be today. When a ticket is good, punch it or scan it and thank the passenger. When there is a problem, stay kind and help: a wrong day or a wrong train is an honest mistake.",
+      "Lesson 2: doors and departing. At each station, open the doors only when the train has stopped at the platform. Watch people get on and off. Call \"All aboard!\" so everyone knows the train is leaving soon. Close the doors only when the doorways are clear, then tell the engineer the train is ready. In old railroad talk, giving the engineer the signal to go is called giving the highball.",
+      "Lesson 3: announcements. Before every station, announce its name clearly, and say which side the doors will open on. Speak slowly. Announcements are how blind passengers, and anyone who is reading or sleepy, know where they are. Say \"Mind the gap\" when there is a space between the train and the platform.",
+      "Lesson 4: helping passengers. Ask first: \"Would you like some help?\" For a blind passenger, offer your elbow to hold and walk half a step ahead. Tell them about steps and gaps before they reach them, and tell them where their seat is. Never grab someone's cane, and never pet a guide dog that is working. For a wheelchair user, put out the ramp or bridge plate at the door.",
+      "Lesson 5: safety and emergencies. Every passenger car has an emergency brake handle. It is only for real emergencies, because stopping suddenly can hurt people. If there is an emergency, stay calm, tell the engineer by radio, and give people clear, simple directions. On the radio, repeat important messages back so everyone is sure they heard them right.",
+      "Lesson 6: if a child is lost, stay with the child, tell the crew by radio, and make a calm announcement for the family. If someone is sick, ask the crew to call ahead so help meets the train at the next good station. That's the whole course! Next comes the quiz."
+    ],
+    quiz: [
+      ["Who is in charge of a train and its crew in North America?", "The conductor", "The youngest passenger", "The ticket printer", "The conductor is in charge. The engineer drives the train."],
+      ["A ticket is to Cedar Falls for Tuesday. This train stops at Cedar Falls, and today is Tuesday. What do you do?", "Punch the ticket and thank the passenger", "Ask them to get off", "Charge them again", "The station and the day both match, so the ticket is good."],
+      ["When may you open the doors?", "Only when the train has stopped at the platform", "Whenever someone asks", "While the train is slowing down", "Doors open only when the train is fully stopped at a platform."],
+      ["What does \"All aboard!\" tell people?", "The train is leaving soon, so get on now", "The train is broken", "Lunch is ready", "It warns everyone that the doors will close soon."],
+      ["Why are station announcements so important?", "Blind passengers and others rely on them to know where they are", "They make the train go faster", "They are only for the engineer", "Clear announcements help everyone, and blind passengers most of all."],
+      ["How do you help a blind passenger who would like help to their seat?", "Offer your elbow, walk half a step ahead, and tell them about steps and gaps", "Push them gently from behind", "Take their cane and lead them by it", "Ask first, offer your elbow, and describe what is coming. Never grab a cane."],
+      ["A guide dog is working beside its owner. What should you do?", "Let it work and don't pet or distract it", "Give it a treat", "Pet it to say hello", "A working guide dog must not be distracted."],
+      ["When should anyone use the emergency brake handle?", "Only in a real emergency", "To get off between stations", "When the train is a little late", "Stopping suddenly can hurt people, so it is only for real emergencies."]
+    ] },
+  { id: "engineer", name: "Engineer Training", who: "walt", job: "",
+    lessons: [
+      "Welcome to engineer training! I'm Walt Benson. An engineer drives the train. Trains are very heavy, so they speed up slowly and need a long way to stop. The secret of good driving is to think ahead.",
+      "Lesson 1: the controls. In Express Workz, the Up arrow adds power, and the Down arrow takes power off and then puts on the brake. There are 5 power steps and 5 brake steps. N lets the train coast. The emergency brake, E, stops fastest, but it is hard on passengers, so use it only in an emergency.",
+      "Lesson 2: signals. Green means the track ahead is clear. Yellow means slow down and be ready to stop at the next signal. Red means stop, and never pass it. Wait until it turns green.",
+      "Lesson 3: speed limits and braking. Slow down before a lower speed limit begins, not after. The faster you go, the earlier you must brake: a heavy freight train or a high-speed train can need a mile or more to stop. A gentle brake, about step 3, keeps passengers comfortable.",
+      "Lesson 4: crossings, tunnels and night. Before every road crossing, sound the horn: long, long, short, long. Turn on your headlights for tunnels and at night. Real trains keep the headlight on all the time.",
+      "Lesson 5: stopping at the platform. Listen to the distance callouts: 1000 feet, 500, 250, 100, 50. Brake early and gently, then ease off a little as you get close. Stop within 30 feet of the mark for a perfect stop. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["Why must a train brake so early?", "Trains are very heavy and need a long way to stop", "The brakes are made of paper", "Trains can't stop at all", "Heavy trains need a long distance to stop, so brake early."],
+      ["What does a yellow signal mean?", "Slow down and be ready to stop at the next signal", "Go faster", "Stop right now and stay", "Yellow is a warning that the next signal may be red."],
+      ["You see a red signal ahead. What do you do?", "Stop before it and wait until it turns green", "Pass it slowly", "Sound the horn and keep going", "Never pass a red signal."],
+      ["A lower speed limit starts half a mile ahead. When do you slow down?", "Before the lower limit begins", "After you pass it", "Only if someone tells you", "The train must already be at the new speed when the limit begins."],
+      ["What horn pattern do you sound before a road crossing?", "Long, long, short, long", "One very short beep", "No horn at all", "Two long, one short, one long."],
+      ["Which brake step keeps passengers comfortable for a normal stop?", "A gentle brake, about step 3", "The emergency brake every time", "No brake, just coast to the station", "Gentle braking keeps passengers in their seats."],
+      ["When do you turn on the headlights in the game?", "For tunnels and at night", "Never", "Only at stations", "Headlights help you see and help others see the train."]
+    ] },
+  { id: "ticket", name: "Ticket Agent Training", who: "rosa", job: "ticket",
+    lessons: [
+      "Welcome to ticket agent training! I'm Rosa Delgado. The ticket office is the front door of the railroad. A friendly hello makes every trip start well.",
+      "Lesson 1: fares. On Express Workz, adults pay $2 for each stop. Children and seniors pay $1 for each stop. A round trip, there and back again, costs double. Count the stops between the two stations: from one station to the very next is 1 stop.",
+      "Lesson 2: working out a fare. First add up the people: each adult is $2 and each child or senior is $1. Multiply by the number of stops. If it's a round trip, double it. For example, 2 adults and 1 child going 3 stops one way: 2 plus 2 plus 1 is $5, times 3 stops is $15.",
+      "Lesson 3: making change. Count up from the price to the money you were given. If a ticket costs $7 and you get $10, count: 8, 9, 10. That is $3 back. Say the amounts out loud, and hand bills one at a time, naming each one. That helps every customer, and a blind customer most of all.",
+      "Lesson 4: helping people. Tell customers which platform their train leaves from and when. Offer to read the timetable aloud. If someone needs help getting to the train, call a conductor. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["How much does an adult pay for each stop?", "$2", "$1", "$10", "Adults pay $2 for each stop."],
+      ["How much does a child pay for each stop?", "$1", "$2", "Nothing", "Children and seniors pay $1 for each stop."],
+      ["What does a round trip cost?", "Double the one-way fare", "Half the fare", "The same as one way", "A round trip is there and back again, so it costs double."],
+      ["One adult goes 4 stops, one way. What is the fare?", "$8", "$4", "$6", "$2 times 4 stops is $8."],
+      ["A ticket costs $7 and the customer pays with $10. How much change?", "$3", "$17", "$7", "Count up from 7: 8, 9, 10. That's $3."],
+      ["What is a kind way to give change to a blind customer?", "Say the amounts and hand bills one at a time, naming each one", "Drop it all on the counter", "Keep the change", "Naming each bill lets everyone know exactly what they got."]
+    ] },
+  { id: "yard", name: "Yard Worker Training", who: "lou", job: "yard",
+    lessons: [
+      "Welcome to yard training! I'm Big Lou Martin. The rail yard is where freight cars are sorted and freight trains are put together.",
+      "Lesson 1: the kinds of cars. A tank car is a long round tank for liquids, like oil or milk. A boxcar is a big box with sliding doors, for things like toys, furniture and books. A hopper car carries loose things like grain, corn and coal, and empties out of the bottom. A flatcar is flat, with no sides or roof, for lumber and pipes.",
+      "Lesson 2: the yard tracks. Each kind of car has its own track. In our yard, Track 1 is for tank cars, Track 2 for boxcars, Track 3 for hopper cars and Track 4 for flatcars.",
+      "Lesson 3: putting a train in order. On our railroad, the crew takes off the car at the very back of the train at each stop. So the car for the first stop goes at the back, and the car for the last stop goes right behind the engine.",
+      "Lesson 4: safety. Never step between cars that might move. Wear your hard hat and safety vest. On a car's ladder, always keep three points of contact: two hands and a foot, or two feet and a hand. The old lantern signals: swung side to side across the track means stop. Raised and lowered up and down means go ahead. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["Which car carries liquids like oil or milk?", "A tank car", "A flatcar", "A hopper car", "Tank cars carry liquids."],
+      ["Which car carries lumber and pipes?", "A flatcar", "A tank car", "A boxcar", "Flatcars have no sides or roof, so long loads fit."],
+      ["Which car carries loose grain and coal, and empties out of the bottom?", "A hopper car", "A boxcar", "A flatcar", "Hopper cars empty out of the bottom."],
+      ["Which yard track is for boxcars?", "Track 2", "Track 1", "Track 4", "Track 1 tank cars, Track 2 boxcars, Track 3 hoppers, Track 4 flatcars."],
+      ["Where does the car for the first stop go?", "At the very back of the train", "Right behind the engine", "In the middle", "The back car comes off first, so the first stop's car goes at the back."],
+      ["What does a lantern swung side to side across the track mean?", "Stop", "Go faster", "Lunch time", "Swung side to side across the track means stop."],
+      ["How many points of contact do you keep on a ladder?", "Three", "One", "None", "Two hands and a foot, or two feet and a hand."]
+    ] },
+  { id: "dispatch", name: "Dispatcher Training", who: "ivy", job: "dispatch",
+    lessons: [
+      "Welcome to dispatcher training! I'm Ivy Chen. The dispatcher watches every train on the railroad from a big track map, and tells each train where to go. Safety first, then on time.",
+      "Lesson 1: single track and sidings. Many lines have only one track. Two trains can't pass on it. A siding is a short side track where one train waits while the other goes by. A passing siding also lets a fast train get by a slow one going the same way.",
+      "Lesson 2: who goes first. Passenger trains carry people on a timetable, so they usually go first, and freight trains usually wait. When a slow train is ahead of a fast one, put the slow train in the siding.",
+      "Lesson 3: danger. If something is on the track, like a fallen tree or a stalled car, set the signals to red and stop every train that could reach it. Then send help. Workers on the track get a safe work window: no train enters their section until they report clear.",
+      "Lesson 4: talking to people. Speak clearly on the radio and have crews repeat important orders back. Call ahead for help when a passenger is sick, or to ask a bus to wait for a late train. Never tell a train to speed to catch up. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["What is a siding?", "A short side track where a train waits so another can pass", "The side of a passenger car", "A train's horn", "A siding lets trains pass each other on a single-track line."],
+      ["A freight train and a passenger train meet on a single track. Who usually waits on the siding?", "The freight train", "The passenger train", "Neither, they both keep going", "Passenger trains usually go first."],
+      ["A slow train is just ahead of a fast train, going the same way. What helps?", "Put the slow train in a passing siding so the fast one can go by", "Make the fast train push the slow one", "Send the fast train the wrong way", "A passing siding lets the fast train get by."],
+      ["A tree falls on the track. What do you do first?", "Set the signals to red and stop every train that could reach it", "Wait and see", "Send a train to push it off", "Stop the trains first, then send a crew."],
+      ["When may a train enter a section where workers are fixing the track?", "Only after the workers report that they are clear", "Any time, if it goes slowly", "When the train is late", "Workers on the track must be protected."],
+      ["Why do crews repeat orders back on the radio?", "So everyone is sure the message was heard right", "Because the radio is too loud", "To fill time", "Repeating back catches mistakes before they cause trouble."]
+    ] },
+  { id: "shed", name: "Mechanic Training", who: "dot", job: "shed",
+    lessons: [
+      "Welcome to mechanic training! I'm Dot Fixwell. Mechanics keep every engine safe and ready. A careful mechanic listens and looks before reaching for a tool.",
+      "Lesson 1: safety first. Before anyone works on, under or between cars, a blue flag or a blue light goes on the train. A blue signal means people are working there, and nobody may move that train until the person who put it there takes it away.",
+      "Lesson 2: the walk-around. Before a trip, walk all the way around the engine. Check the lights, the horn, the brakes, the couplers, the wheels, the fuel and the sand. Many problems can be found before they cause trouble.",
+      "Lesson 3: air and brakes. Train brakes and horns work with air. A weak horn often means an air leak. Brake shoes press on the wheels; when they wear thin, you hear grinding, and they must be replaced.",
+      "Lesson 4: keeping an engine healthy. A diesel engine uses coolant and radiator fans to stay cool. Sand dropped on the rails helps wheels grip on wet hills. An electric train's pantograph must touch the overhead wire evenly. A steam engine needs a clean, hot fire to boil water. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["What does a blue flag or blue light on a train mean?", "People are working there, so nobody may move the train", "The train is ready to go", "The train is painted blue", "Blue signals protect the people working on a train."],
+      ["When do you do a walk-around inspection?", "Before a trip", "Only after a breakdown", "Once a year", "Walk around before a trip to find problems early."],
+      ["A horn only squeaks. What do you check first?", "The air line for a leak", "The paint", "The seats", "Horns are blown by air, so a leak makes them weak."],
+      ["The brakes grind when they are on. What do you fix?", "Replace the worn brake shoes", "Turn up the radio", "Add more cars", "Worn brake shoes grind metal on metal."],
+      ["Why do trains drop sand on the rails?", "To help the wheels grip on slippery track", "To make it pretty", "To slow down passengers", "Sand helps wheels grip on wet or hilly track."],
+      ["What does a pantograph do?", "It touches the overhead wire to bring power to an electric train", "It cooks lunch", "It holds the coal", "Electric trains get power through the pantograph."]
+    ] },
+  { id: "dining", name: "Dining Car Server Training", who: "amara", job: "dining",
+    lessons: [
+      "Welcome to server training! I'm Chef Amara Okafor. In my dining car, every passenger gets exactly what they ordered, served safely, with a smile.",
+      "Lesson 1: taking an order. Listen to the whole order, then repeat it back: \"That's pancakes, orange juice and a cinnamon roll?\" Repeating back catches mistakes. Always ask, \"Do you have any food allergies?\" Some allergies are very dangerous, so tell the chef right away.",
+      "Lesson 2: clean and safe. Wash your hands before you handle food, and after you clear dishes. Keep hot food hot and cold food cold.",
+      "Lesson 3: serving on a moving train. Carry trays with two hands and keep your knees a little bent, so you sway with the train. Put lids on hot drinks. When a passenger is blind, tell them what you are setting down and where: \"Your cocoa is at the top right of your plate.\"",
+      "Lesson 4: the bill. Add up the prices of everything the table had. Say the total clearly. If they pay in cash, count the change back. That's the course! Now the quiz."
+    ],
+    quiz: [
+      ["Why do you repeat an order back to the passenger?", "To catch mistakes before the food is made", "To make them wait longer", "Because it's funny", "Repeating back makes sure you heard it right."],
+      ["What should you always ask when taking an order?", "Do you have any food allergies?", "How old are you?", "Where do you live?", "Some allergies are dangerous, so always ask."],
+      ["When do you wash your hands?", "Before handling food and after clearing dishes", "Only at the end of the day", "Never on a train", "Clean hands keep food safe."],
+      ["How do you carry a tray on a moving train?", "With two hands and your knees a little bent", "With one finger", "Over your head while running", "Two hands and soft knees help you sway with the train."],
+      ["How do you help a blind passenger with their meal?", "Tell them what you set down and where it is", "Say nothing and walk away", "Feed them without asking", "Saying what and where makes the meal easy to find."],
+      ["The table had soup for $4 and pie for $4. What is the bill?", "$8", "$4", "$16", "$4 plus $4 is $8."]
+    ] }
+];
+BADGES.push(["c_conductor", "Conductor Certificate"], ["c_engineer", "Engineer Certificate"], ["c_ticket", "Ticket Agent Certificate"], ["c_yard", "Yard Worker Certificate"],
+  ["c_dispatch", "Dispatcher Certificate"], ["c_shed", "Mechanic Certificate"], ["c_dining", "Dining Car Server Certificate"], ["graduate", "Academy Graduate"]);

@@ -31,22 +31,27 @@ function giveBadge(st, id) { if (st.badges.indexOf(id) >= 0) return ""; st.badge
 function payBonus(st) { return st.upgrades.length * UPGRADE_BONUS; }
 function trainName(st, id) { var t = TRAINS[id], nm = st.engineNames[id]; return (st.paints[id] ? "your " + st.paints[id] + " " : "") + t.name.replace(/^the /, st.paints[id] ? "" : "the ") + (nm ? ", named " + nm : ""); }
 function unlocked(st, r) { return st.xp >= r.xp; }
+function courseById(id) { for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === id) return COURSES[i]; return null; }
+function certified(st, id) { return st.certs.indexOf(id) >= 0; }
+function jobRate(st, jobId) { var c = COURSES.filter(function (x) { return x.job === jobId; })[0]; return c && certified(st, c.id) ? 15 : 12; }
 
 // ---- the state ------------------------------------------------------------------------------------
 function newState(seed) {
   return { v: VERSION, seed: seed >>> 0, page: "name", name: "", editing: false, openingStep: 0, money: 0, earned: 0, xp: 0, badges: [], helper: true, fast: false,
-    route: "", drive: null, job: null, result: "", shopTrain: "", note: "", started: today(), log: [], paints: {}, engineNames: {}, upgrades: [],
+    route: "", drive: null, job: null, course: null, certs: [], result: "", shopTrain: "", note: "", started: today(), log: [], paints: {}, engineNames: {}, upgrades: [],
     stats: { runs: 0, perfect: 0, miles: 0, routes: [], best: {}, shifts: {}, right: 0, asked: 0 } };
 }
 function fixState(st) {
   if (!st || typeof st !== "object") return null;
   var d = newState(st.seed || 1);
-  for (var k in d) if (k !== "drive" && k !== "job" && (!(k in st) || typeof st[k] !== typeof d[k] || Array.isArray(d[k]) !== Array.isArray(st[k]))) st[k] = d[k];
+  for (var k in d) if (k !== "drive" && k !== "job" && k !== "course" && (!(k in st) || typeof st[k] !== typeof d[k] || Array.isArray(d[k]) !== Array.isArray(st[k]))) st[k] = d[k];
   for (var s in d.stats) if (!(s in st.stats) || typeof st.stats[s] !== typeof d.stats[s] || Array.isArray(d.stats[s]) !== Array.isArray(st.stats[s])) st.stats[s] = d.stats[s];
   if (!st.drive || typeof st.drive !== "object" || !routeById(st.drive.route)) st.drive = null;
   if (!st.job || typeof st.job !== "object" || !jobById(st.job.id) || !st.job.q) st.job = null;
   if (st.page === "drive" || st.page === "runmenu") { if (!st.drive) st.page = "hub"; else st.drive.paused = true; }
   if (st.page === "job" && !st.job) st.page = "hub";
+  if (!st.course || typeof st.course !== "object" || !courseById(st.course.id) || !Array.isArray(st.course.queue)) st.course = null;
+  if (st.page === "course" && !st.course) st.page = "academy";
   if (st.page === "brief" && !routeById(st.route)) st.page = "routes";
   return st;
 }
@@ -56,6 +61,7 @@ function journal(st) {
   lines.push("Train runs: " + st.stats.runs + ". Miles driven: " + st.stats.miles.toFixed(1) + ". Perfect stops: " + st.stats.perfect + ".");
   ROUTES.forEach(function (r) { var b = st.stats.best[r.id]; lines.push(cap(r.name) + ": " + (!unlocked(st, r) ? "locked until " + r.xp + " experience." : b === undefined ? "not driven yet." : "best score " + b + " of 100.")); });
   JOBS.forEach(function (j) { var n = st.stats.shifts[j.id] || 0; lines.push(j.name + ": " + plural(n, "shift") + " worked."); });
+  lines.push("Academy certificates: " + (st.certs.length ? listAnd(st.certs.map(function (c) { return courseById(c).name.replace(" Training", ""); })) : "none yet") + ", " + st.certs.length + " of " + COURSES.length + ".");
   if (st.stats.asked) lines.push("Job questions answered right: " + st.stats.right + " of " + st.stats.asked + ".");
   var painted = Object.keys(st.paints); if (painted.length) lines.push("Painted trains: " + listAnd(painted.map(function (t) { return TRAINS[t].name.replace(/^the /, "") + " in " + st.paints[t]; })) + ".");
   var named = Object.keys(st.engineNames); if (named.length) lines.push("Named trains: " + listAnd(named.map(function (t) { return TRAINS[t].name.replace(/^the /, "") + " named " + st.engineNames[t]; })) + ".");
@@ -105,6 +111,8 @@ function view(st) {
   if (st.page === "runmenu") return runMenu(st);
   if (st.page === "result") return resultScreen(st);
   if (st.page === "job") return jobScreen(st);
+  if (st.page === "academy") return academy(st, "");
+  if (st.page === "course") return courseScreen(st);
   if (st.page === "shop") return shop(st, "");
   if (st.page === "painttrain") return paintTrain(st);
   if (st.page === "paintcolor") return paintColor(st);
@@ -120,7 +128,8 @@ function hub(st, note) {
   var text = note + "Express Workz Central Station. " + st.name + ", " + rankOf(st.xp) + ". Money: " + money(st.money) + ". Experience: " + st.xp + (nr ? ", " + (nr[0] - st.xp) + " more to " + nr[1] : "") + ". What would you like to do?";
   var go = function (fn) { return function () { return fn(); }; };
   var cs = [choice("Drive a train", go(function () { return routes(st, ""); }))];
-  JOBS.forEach(function (j) { cs.push(choice(j.name + ": " + j.about, go(function () { return startJob(st, j.id); }))); });
+  cs.push(choice("Training Academy: courses for conductors, engineers and every job, and Grandpa Gus's rail school", go(function () { return academy(st, ""); })));
+  JOBS.forEach(function (j) { if (j.id !== "school") cs.push(choice(j.name + ": " + j.about, go(function () { return startJob(st, j.id); }))); });
   cs.push(choice("Shop and station upgrades", go(function () { return shop(st, ""); })));
   cs.push(choice("My records, and change my name", go(function () { st.page = "records"; return view(st); })));
   return screen(T_, text, cs, { sound: note ? null : "chime" });
@@ -454,7 +463,7 @@ function finishRun(st, d, out) {
   var score = Math.round(Math.max(0, Math.min(100, 100 - d.pen + d.bonus - (100 - d.comfort) / 4)));
   var stars = score >= 90 ? 3 : score >= 70 ? 2 : score >= 40 ? 1 : 0;
   var firstTime = st.stats.best[r.id] === undefined;
-  var pay = Math.round(r.pay * (0.4 + 0.2 * stars) * (1 + payBonus(st) / 100));
+  var pay = Math.round(r.pay * (0.4 + 0.2 * stars) * (1 + payBonus(st) / 100) * (certified(st, "engineer") ? 1.1 : 1));
   var xp = 25 + 15 * stars + (firstTime ? 20 : 0);
   st.stats.runs++; st.stats.miles += d.miles;
   if (firstTime) st.stats.routes.push(r.id);
@@ -475,7 +484,7 @@ function finishRun(st, d, out) {
   if (d.emergencies) lines.push("Emergency brake used " + plural(d.emergencies, "time") + ".");
   lines.push((tr.cargo === "freight" ? "Cargo care: " : "Passenger comfort: ") + Math.round(d.comfort) + " of 100.");
   var more = earn(st, pay, xp);
-  lines.push("Pay: " + money(pay) + (payBonus(st) ? ", with your " + payBonus(st) + " percent station bonus" : "") + ". Experience: plus " + xp + "." + more + b);
+  lines.push("Pay: " + money(pay) + (payBonus(st) ? ", with your " + payBonus(st) + " percent station bonus" : "") + (certified(st, "engineer") ? ", plus 10 percent for your Engineer Certificate" : "") + ". Experience: plus " + xp + "." + more + b);
   st.result = lines.join("\n");
   addLog(st, "Drove " + r.name + ", score " + score + ", " + money(pay) + ".");
   st.drive = null; st.page = "result";
@@ -619,8 +628,8 @@ function announceQ(rng) {
   return mixed(rng, cap(line.name) + " stops in this order: " + s.join(", then ") + ". The train has just left " + s[k] + ". What do you announce?", "Next stop, " + s[k + 1] + "!", ["Next stop, " + s[k - 1] + "!", "Next stop, " + s[k + 2] + "!"], "After " + s[k] + " comes " + s[k + 1] + ".");
 }
 function jobScreen(st) {
-  var job = st.job, j = jobById(job.id), title = j.name, q = job.q, back = function () { st.job = null; return hub(st, ""); };
-  if (job.phase === "intro") return screen(title, fill(JOB_INTRO[job.id], st) + " This shift has " + job.rounds + " questions. You earn $12 and 8 experience for each right answer.", [choice("Start the shift", function () { job.phase = q.show ? "show" : "q"; return view(st); }), choice("Back to the station", back)], { back: back, sound: job.id === "dining" ? "chime" : job.id === "shed" ? "clank" : job.id === "yard" ? "clank" : "click" });
+  var job = st.job, j = jobById(job.id), title = j.name, q = job.q, back = function () { st.job = null; return job.id === "school" ? academy(st, "") : hub(st, ""); };
+  if (job.phase === "intro") return screen(title, fill(JOB_INTRO[job.id], st) + " This shift has " + job.rounds + " questions. You earn $" + jobRate(st, job.id) + " and 8 experience for each right answer." + (jobRate(st, job.id) === 12 && COURSES.some(function (c) { return c.job === job.id; }) ? " Earn the certificate at the Training Academy to get $15." : ""), [choice("Start the shift", function () { job.phase = q.show ? "show" : "q"; return view(st); }), choice("Back to the station", back)], { back: back, sound: job.id === "dining" ? "chime" : job.id === "shed" ? "clank" : job.id === "yard" ? "clank" : "click" });
   if (job.phase === "show") return screen(title + ": question " + (job.round + 1) + " of " + job.rounds, q.show, [choice("Go to the kitchen", function () { job.phase = "q"; return view(st); })], { back: back });
   if (job.phase === "q") {
     return screen(title + ": question " + (job.round + 1) + " of " + job.rounds, q.text, q.options.map(function (o, k) {
@@ -639,11 +648,11 @@ function jobScreen(st) {
       job.round++; job.q = makeQ(st, job); job.phase = job.q.show ? "show" : "q"; return view(st);
     })], { back: back, sound: job.ok ? "right" : "wrong" });
   }
-  if (job.phase === "end") return screen(title + ": shift over", job.fb, [choice("Work another shift here", function () { return startJob(st, job.id); }), choice("Back to the station", back)], { back: back, sound: "cheer" });
+  if (job.phase === "end") return screen(title + ": shift over", job.fb, [choice("Work another shift here", function () { return startJob(st, job.id); }), choice(job.id === "school" ? "Back to the Training Academy" : "Back to the station", back)], { back: back, sound: "cheer" });
   return back();
 }
 function finishJob(st) {
-  var job = st.job, j = jobById(job.id), pay = Math.round(job.right * 12 * (1 + payBonus(st) / 100)), xp = job.right * 8 + 10;
+  var job = st.job, j = jobById(job.id), pay = Math.round(job.right * jobRate(st, job.id) * (1 + payBonus(st) / 100)), xp = job.right * 8 + 10;
   st.stats.shifts[job.id] = (st.stats.shifts[job.id] || 0) + 1;
   var b = job.right === job.rounds ? giveBadge(st, job.id) : "";
   var more = earn(st, pay, xp);
@@ -704,4 +713,75 @@ function upgrades(st, note) {
   });
   cs.push(choice("Back to the shop", function () { return shop(st, ""); }));
   return screen(T_ + ": station upgrades", note + "You have " + money(st.money) + ". Which upgrade will you build?", cs, { back: function () { return shop(st, ""); }, sound: note.indexOf("Built!") === 0 ? "cash" : null });
+}
+
+// ---- Training Academy ---------------------------------------------------------------------------------------
+function academy(st, note) {
+  st.page = "academy";
+  var cs = COURSES.map(function (c) {
+    var t = st.course && st.course.id === c.id ? ", in progress" : certified(st, c.id) ? ", certificate earned" : "";
+    return choice(c.name + ", with " + PEOPLE[c.who].split(",")[0] + t, function () { return startCourse(st, c.id); });
+  });
+  cs.push(choice("Rail School: quiz shifts with Grandpa Gus on safety, signals and history", function () { return startJob(st, "school"); }));
+  cs.push(choice("Back to the station", function () { return hub(st, ""); }));
+  return screen(T_ + ": Training Academy", note + "Welcome to the Express Workz Training Academy. Each course has short lessons and then a quiz. Pass the quiz to earn a certificate. A certificate raises your pay: $15 instead of $12 for each right answer in that job, or 10 percent more for driving with the Engineer Certificate. You have " + st.certs.length + " of " + COURSES.length + " certificates. Which course would you like?", cs, { back: function () { return hub(st, ""); }, sound: "chime" });
+}
+function startCourse(st, id) {
+  var c = courseById(id);
+  if (!st.course || st.course.id !== id) st.course = { id: id, phase: "intro", page: 0, queue: c.quiz.map(function (_, i) { return i; }), first: [], missed: [], fb: "", ok: false, review: certified(st, id) };
+  st.page = "course";
+  return view(st);
+}
+function courseScreen(st) {
+  var cr = st.course, c = courseById(cr.id), title = c.name;
+  var leave = function () { return academy(st, "Your place in " + c.name + " is saved. "); };
+  var opts = { back: leave };
+  if (cr.phase === "intro") {
+    return screen(title, (cr.review ? "You already have this certificate. You can review the lessons and take the quiz again for practice. " : "") + c.name + " has " + c.lessons.length + " lessons and a quiz of " + c.quiz.length + " questions. If you miss a question, it comes back at the end until you get it right.", [
+      choice("Start the lessons", function () { cr.phase = "lesson"; cr.page = 0; return view(st); }),
+      choice("Skip to the quiz", function () { cr.phase = "quiz"; return view(st); }),
+      choice("Back to the Academy", leave)], opts);
+  }
+  if (cr.phase === "lesson") {
+    var lastPage = cr.page >= c.lessons.length - 1;
+    return screen(title + ": page " + (cr.page + 1) + " of " + c.lessons.length, fill(c.lessons[cr.page], st), [
+      choice(lastPage ? "Take the quiz" : "Next page", function () { if (lastPage) cr.phase = "quiz"; else cr.page++; return view(st); }),
+      choice("Previous page", function () { cr.page = Math.max(0, cr.page - 1); return view(st); }),
+      choice("Leave and come back later", leave)], { back: leave, sound: cr.page === 0 ? "page" : null });
+  }
+  if (cr.phase === "quiz") {
+    var qi = cr.queue[0], it = c.quiz[qi], done = c.quiz.length - cr.queue.length;
+    var order = shuffle(makeRng(st.seed ^ (COURSES.indexOf(c) + 1) * 7919 ^ qi * 104729), [1, 2, 3]);
+    return screen(title + ": quiz", "Question " + (done + 1) + " of " + c.quiz.length + (cr.missed.indexOf(qi) >= 0 ? ", once more" : "") + ". " + it[0], order.map(function (k) {
+      return choice(it[k], function () {
+        cr.ok = k === 1;
+        if (cr.ok) { if (cr.missed.indexOf(qi) < 0) cr.first.push(qi); cr.queue.shift(); cr.fb = pick(makeRng(qi + done), ["That's right!", "Correct!", "Well done!", "Exactly!"]) + " " + it[4]; }
+        else { if (cr.missed.indexOf(qi) < 0) cr.missed.push(qi); cr.queue.push(cr.queue.shift()); cr.fb = "Not quite. The answer is: " + it[1] + ". " + it[4] + " This question will come back."; }
+        cr.phase = "fb"; return view(st);
+      });
+    }).concat([choice("Read the lessons again", function () { cr.phase = "lesson"; cr.page = 0; return view(st); }), choice("Leave and come back later", leave)]), opts);
+  }
+  if (cr.phase === "fb") {
+    var finished = cr.queue.length === 0;
+    return screen(title + ": quiz", cr.fb, [choice(finished ? "Finish the course" : "Next question", function () { if (finished) return finishCourse(st); cr.phase = "quiz"; return view(st); })], { back: leave, sound: cr.ok ? "right" : "wrong" });
+  }
+  st.course = null; return academy(st, "");
+}
+function finishCourse(st) {
+  var cr = st.course, c = courseById(cr.id), first = cr.first.length, total = c.quiz.length, text;
+  if (cr.review) {
+    var more = earn(st, 0, 10);
+    text = "Practice finished! You got " + first + " of " + total + " right the first time. Experience: plus 10." + more;
+  } else {
+    st.certs.push(c.id);
+    var b = giveBadge(st, "c_" + c.id);
+    if (st.certs.length === COURSES.length) b += giveBadge(st, "graduate");
+    var more2 = earn(st, 50, 40);
+    text = "Congratulations, " + st.name + "! You passed " + c.name + ", with " + first + " of " + total + " right the first time. " + PEOPLE[c.who].split(",")[0] + " shakes your hand and gives you your certificate. " +
+      (c.job ? "From now on, " + jobById(c.job).name + " pays you $15 for each right answer. " : "From now on, driving pays you 10 percent more. ") + "Pay: $50. Experience: plus 40." + more2 + b;
+    addLog(st, "Earned the " + c.name.replace(" Training", "") + " certificate.");
+  }
+  st.course = null;
+  st.page = "academy";
+  return screen(T_ + ": certificate", text, [choice("Back to the Training Academy", function () { return academy(st, ""); }), choice("Back to the station", function () { return hub(st, ""); })], { back: function () { return academy(st, ""); }, sound: cr.review ? "cheer" : "perfect" });
 }

@@ -37,6 +37,22 @@ The routes:
 
 New routes open as your rank grows. A run takes about 5 to 12 minutes; choose double time speed on the briefing page to make it quicker.
 
+## The Training Academy
+
+Choice 2 at the station. Learn a job before you work it, with a teacher for each course:
+
+- Conductor Training, with Henry Park: tickets, doors and "All aboard!", station announcements, helping blind passengers and wheelchair users, and staying calm in an emergency.
+- Engineer Training, with Walt Benson: the controls, signals, speed limits and braking, crossings and headlights, and perfect stops.
+- Ticket Agent Training, with Rosa Delgado: fares, round trips and counting change.
+- Yard Worker Training, with Big Lou Martin: the kinds of freight cars, the yard tracks, putting a train in order, and yard safety.
+- Dispatcher Training, with Ivy Chen: single track and sidings, who goes first, danger and work crews, and radio talk.
+- Mechanic Training, with Dot Fixwell: blue flag safety, the walk-around inspection, air and brakes, and keeping engines healthy.
+- Dining Car Server Training, with Chef Amara Okafor: taking orders, allergies, food safety, serving on a moving train, and the bill.
+
+Each course has short lessons and then a quiz with three choices per question. A missed question comes back at the end until you get it right. You can leave in the middle; your place is saved. Pass to earn a certificate and a badge, plus $50 and 40 experience. A certificate raises your pay in that job: $15 instead of $12 for each right answer, or 10 percent more for driving with the Engineer Certificate. Earn all seven for the Academy Graduate badge. You can take a finished course again for practice.
+
+Grandpa Gus's Rail School quiz shifts on safety, signals and history are in the Academy too.
+
 ## The other jobs
 
 Each shift has 5 or 6 questions with three choices each. You earn $12 and 8 experience points for each right answer, and a badge when you get every one right.
@@ -47,11 +63,11 @@ Each shift has 5 or 6 questions with three choices each. You earn $12 and 8 expe
 - Engine Shed, with Dot Fixwell: find out what is wrong with an engine and pick the right fix.
 - Dining Car, with Chef Amara Okafor: remember each order, bring the right tray, and add up the bill.
 - Conductor Rounds, with Henry Park: check tickets and announce the next station.
-- Rail School, with Grandpa Gus: railroad safety, signals and history.
+- Rail School, with Grandpa Gus (in the Training Academy): railroad safety, signals and history.
 
 ## Ranks, pay and the shop
 
-Experience raises your rank: Trainee, Yard Helper, Junior Engineer, Engineer, Senior Engineer, Chief Engineer, and Master of the Rails. Spend your pay at the shop: paint your trains, give them names, and build up the station. Each station upgrade adds 5 percent to all your pay. There are 18 badges to earn.
+Experience raises your rank: Trainee, Yard Helper, Junior Engineer, Engineer, Senior Engineer, Chief Engineer, and Master of the Rails. Spend your pay at the shop: paint your trains, give them names, and build up the station. Each station upgrade adds 5 percent to all your pay. There are 26 badges to earn.
 
 ## Profiles and saving
 
@@ -73,10 +89,10 @@ Windows: ExpressWorkz-Setup.exe on the release page. Android: ExpressWorkz.apk o
 
 ## For developers
 
-- `www/world.js`: trains, routes, people and the job questions.
+- `www/world.js`: trains, routes, people, the job questions and the Training Academy courses.
 - `www/workz.js`: the game engine. `view(state)` returns a screen; `driveTick` and `driveKey` run the cab.
 - `www/sounds.js`: the sound synthesizer. `www/app.js`: the phone, Windows and web app. `linux/main.js`: the Linux app.
-- `node tests/test_workz.js`: a robot works every job and drives every route, saving and loading as it goes. Nix runs it in every build.
+- `node tests/test_workz.js`: a robot takes every course, works every job and drives every route, saving and loading as it goes. Nix runs it in every build.
 - `tests/web_smoke.js` (Electron) and `EXPRESS_WORKZ_SELFTEST=1` (Linux) test the real apps on a hidden screen.
 
 ## License

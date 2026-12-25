@@ -44,10 +44,15 @@ app.whenReady().then(async () => {
       let g = 0; while (st.page === "opening" && g++ < 10) key("1");
       ok(st.page === "hub" && shown.choices.length === 10, "the station hub");
       // The dining car, with number keys.
-      key("6"); ok(st.page === "job" && st.job.id === "dining", "dining car"); key("1");
+      key("7"); ok(st.page === "job" && st.job.id === "dining", "dining car"); key("1");
       g = 0; while (st.job && st.job.phase !== "end" && g++ < 30) { ok(document.querySelector(".reading").textContent === shown.text, "the screen shows the text"); key(st.job.phase === "q" ? String(st.job.q.right + 1) : "1"); }
       ok(/Every one/.test(shown.text), "every order right");
       key("2"); ok(st.page === "hub", "back at the station");
+      // Dispatcher Training at the Academy.
+      key("2"); ok(st.page === "academy", "the Training Academy"); key("5"); ok(st.page === "course" && st.course.id === "dispatch", "Dispatcher Training"); key("2");
+      g = 0; while (st.page === "course" && g++ < 40) { if (st.course.phase === "quiz") { const it = COURSES[4].quiz[st.course.queue[0]]; key(String(shown.choices.findIndex(c => c.label === it[1]) + 1)); } else key("1"); }
+      ok(st.certs.indexOf("dispatch") >= 0 && /Congratulations/.test(shown.text), "the dispatcher certificate");
+      key("2"); ok(st.page === "hub", "back at the station again");
       // Drive: routes, briefing, cab.
       key("1"); key("1"); ok(st.page === "brief", "briefing"); key("1");
       ok(st.page === "drive" && document.getElementById("cab"), "the cab is open");
@@ -74,7 +79,7 @@ app.whenReady().then(async () => {
         key("0"); ok(st.page === "records" && /Train runs: 1/.test(shown.text), "records");
         for (const t of ["Records", "Sign In", "Settings", "About", "Station"]) go(t);
         key("Escape"); ok(document.title.startsWith("Express Workz"), "Escape goes back");
-        return "OK web: dining car, Maple Valley Line driven with the arrow keys, saved mid-run, reloaded, signed in with a password, finished with score " + st.stats.best.maple + ", " + said.length + " things said";
+        return "OK web: dining car, Dispatcher Training passed, Maple Valley Line driven with the arrow keys, saved mid-run, reloaded, signed in with a password, finished with score " + st.stats.best.maple + ", " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }

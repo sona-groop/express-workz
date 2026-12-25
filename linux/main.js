@@ -17,7 +17,7 @@ const SILENT = !!GLib.getenv("EXPRESS_WORKZ_SILENT");   // tests: no speech, no 
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "workz.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, ROUTES, JOBS, BADGES, makeRng, newState, fixState, view, journal, rankOf, driveTick, driveKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, ROUTES, JOBS, BADGES, COURSES, makeRng, newState, fixState, view, journal, rankOf, driveTick, driveKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -382,10 +382,20 @@ function selfTest(w) {
   while (w.st.page === "opening" && guard++ < 10) check(w.keyFn("1"), "opening by number key");
   check(w.st.page === "hub" && w.shown.choices.length === 10, "the station hub");
   // A ticket office shift, all with number keys.
-  check(w.keyFn("2") && w.st.page === "job", "ticket office"); check(w.keyFn("1"), "start the shift");
+  check(w.keyFn("3") && w.st.page === "job", "ticket office"); check(w.keyFn("1"), "start the shift");
   guard = 0;
   while (w.st.job && w.st.job.phase !== "end" && guard++ < 30) { const j = w.st.job; check(w.keyFn(j.phase === "q" ? String(j.q.right + 1) : "1"), "job key"); }
   check(/Every one/.test(w.shown.text), "every ticket right"); check(w.keyFn("2") && w.st.page === "hub", "back to the station");
+  // Conductor Training at the Academy, with number keys.
+  check(w.keyFn("2") && w.st.page === "academy", "the Training Academy"); check(w.keyFn("1") && w.st.page === "course", "Conductor Training"); check(w.keyFn("1"), "start the lessons");
+  guard = 0;
+  while (w.st.page === "course" && guard++ < 60) {
+    const cr = w.st.course;
+    if (cr.phase === "quiz") { const it = NS.COURSES[0].quiz[cr.queue[0]], i = w.shown.choices.findIndex(c => c.label === it[1]); check(i >= 0 && i < 3 && w.keyFn(String(i + 1)), "quiz answer by number key"); }
+    else check(w.keyFn("1"), "next");
+  }
+  check(/Congratulations/.test(w.shown.text) && w.st.certs.indexOf("conductor") >= 0, "the conductor certificate");
+  check(w.keyFn("2") && w.st.page === "hub", "back to the station after the certificate");
   // Drive the Maple Valley Line with the arrow keys and the cab keys.
   check(w.keyFn("1") && w.st.page === "routes", "routes"); check(w.keyFn("1") && w.st.page === "brief", "briefing"); check(w.keyFn("1") && w.pageId === "game" && w.st.page === "drive", "the cab opens");
   check(w.keyFn("s"), "S says the speed");
@@ -410,7 +420,7 @@ function selfTest(w) {
   check(w.st.page === "result" && w.st.stats.best.maple >= 70, "the run finished with a good score: " + w.st.stats.best.maple);
   check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.runs === 1, "the run is saved to disk");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK ticket shift all right, Maple Valley Line driven with the arrow keys in " + Math.round(t) + " seconds of game time, score " + w.st.stats.best.maple + ", run menu, save and continue, $" + w.st.money + ", " + NS.rankOf(w.st.xp));
+  print("SELFTEST OK ticket shift all right, Conductor Training passed, Maple Valley Line driven with the arrow keys in " + Math.round(t) + " seconds of game time, score " + w.st.stats.best.maple + ", run menu, save and continue, $" + w.st.money + ", " + NS.rankOf(w.st.xp));
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
