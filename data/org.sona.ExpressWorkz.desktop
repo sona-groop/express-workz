@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Express Workz
+Comment=A train simulator for blind and sighted players: drive trains and run a railroad.
+Exec=express-workz
+Icon=org.sona.ExpressWorkz
+Terminal=false
+Categories=Game;Simulation;
+Keywords=train;railroad;railway;simulator;engineer;driving;accessible;blind;
